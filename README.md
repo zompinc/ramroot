@@ -51,16 +51,16 @@ The programs come with their interpreter and every shared library they need (`PT
 
 ## Boards
 
-| Board                 | `--board`         | Worked out from                                  | Console            | Loader                   |
-| --------------------- | ----------------- | ------------------------------------------------ | ------------------ | ------------------------ |
-| Orange Pi Zero 2W     | `orangepi-zero2w` | Armbian 26.11.0-trunk.120 (trixie, 6.18.60)      | `ttyS0`, 115200    | `sunxi-run` over FEL     |
-| Radxa ZERO 3W         | `radxa-zero3`     | Radxa rsdk b1 (bookworm, 6.1.84-10-rk2410-nocsf) | `ttyFIQ0`, 1500000 | `rockchip-run` (not yet) |
-| Raspberry Pi Zero 2 W | `rpi-zero2w`      | Raspberry Pi OS Lite arm64 2026-12-05 (6.18.65)  | `ttyS0`, 115200    | `rpiboot`                |
+| Board                 | `--board`         | Worked out from                                  | Console            | Loader                      |
+| --------------------- | ----------------- | ------------------------------------------------ | ------------------ | --------------------------- |
+| Orange Pi Zero 2W     | `orangepi-zero2w` | Armbian 26.11.0-trunk.120 (trixie, 6.18.60)      | `ttyS0`, 115200    | `sunxi-run` over FEL        |
+| Radxa ZERO 3W         | `radxa-zero3`     | Radxa rsdk b1 (bookworm, 6.1.84-10-rk2410-nocsf) | `ttyFIQ0`, 1500000 | `rockchip-run` over MaskROM |
+| Raspberry Pi Zero 2 W | `rpi-zero2w`      | Raspberry Pi OS Lite arm64 2026-12-05 (6.18.65)  | `ttyS0`, 115200    | `rpiboot`                   |
 
 Each profile in `profiles/` says what it found in the image and why each entry is there.
 
 - **Orange Pi Zero 2W** (H618, UWE5622): tested with ramroot 0.1.1 over FEL; boots with four CPUs, Wi-Fi scans, Bluetooth comes up with `hciattach_opi -s 1500000 /dev/ttyBT0 sprd` and `hciconfig hci0 up`. Never `rmmod` and reload `sprdbt_tty`: the kernel oopses.
-- **Radxa ZERO 3W** (RK3566, AIC8800D80): files build; not booted yet. Radxa's image rather than Armbian's, because it supports the D80 radio. `/init` resets the Bluetooth controller with `bt_test` and attaches it on `ttyS1` with `hciattach`, as Radxa's `rsetup` units do; the UART is UART1 (`fe650000.serial`, alias `serial1`), checked on the board under Radxa's image, where the same commands bring `hci0` up. The console is Rockchip's FIQ debugger at 1.5 Mbaud, which a CP2102 adapter cannot follow.
+- **Radxa ZERO 3W** (RK3566, AIC8800D80): boots over MaskROM with rockchip-hal's loader in 28 s, with four CPUs and 997 MB; Wi-Fi scans and `hci0` comes up. Radxa's image rather than Armbian's, because it supports the D80 radio. `/init` resets the Bluetooth controller with `bt_test`, attaches it on `ttyS1` (UART1, `fe650000.serial`) with `hciattach`, as Radxa's `rsetup` units do, and brings `hci0` up, which Radxa's image leaves to `bluetoothd`. The console is Rockchip's FIQ debugger at 1.5 Mbaud, which a CP2102 adapter cannot follow; rockchip-hal's loader lowers it to 115200. The initramfs has no `poweroff`: use `echo o > /proc/sysrq-trigger`.
 - **Raspberry Pi Zero 2 W** (BCM2710, CYW43436): files build; not booted yet. The output folder is a complete `rpiboot` boot folder.
 
 ## How each HAL uses it
@@ -81,7 +81,14 @@ sunxi-run bl31.elf `
 
 ### rockchip-hal (Radxa ZERO 3W, MaskROM)
 
-`rockchip-run` in [zompinc/rockchip-hal](https://github.com/zompinc/rockchip-hal) sends rkbin's DDR blob and then one binary that the boot ROM runs at EL3. Linux needs more: BL31 (TF-A) resident for PSCI, then the kernel entered at EL2 with the device tree's address in `x0`, or U-Boot to do that. Until `rockchip-run` can load several files at given addresses, the Radxa files are ready but nothing loads them.
+[zompinc/rockchip-hal](https://github.com/zompinc/rockchip-hal) (zompinc/rockchip-hal#4) loads ramroot's folder with no U-Boot. With the board in MaskROM (no SD card) and a serial adapter on UART2, from a rockchip-hal checkout:
+
+```sh
+sh scripts/fetch-rkbin.sh   # once: Rockchip's DDR blob and BL31, pinned and hash-checked
+cargo run --release --bin dram-linux-boot -- --linux <ramroot out dir> --until "RAMROOT ready" --timeout 120
+```
+
+It sends a DRAM stub with ramroot's files and Rockchip's BL31 appended. The stub inflates `Image.gz` and enters BL31, which starts the kernel at EL2. The loader makes the device tree changes U-Boot would: `/memory`, `/chosen` with `bootargs` and the initramfs range, and the console at 115200 in both `bootargs` and the FIQ debugger's node, so a CP2102 can follow. `--input FILE --input-after TEXT` types shell commands into the console after a given line.
 
 ### rpi-hal (Raspberry Pi Zero 2 W, rpiboot)
 
