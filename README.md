@@ -59,7 +59,7 @@ The programs come with their interpreter and every shared library they need (`PT
 
 Each profile in `profiles/` says what it found in the image and why each entry is there.
 
-- **Orange Pi Zero 2W** (H618, UWE5622): tested; boots with four CPUs, Wi-Fi scans, Bluetooth attaches with `hciattach_opi -s 1500000 /dev/ttyBT0 sprd`. Never `rmmod` and reload `sprdbt_tty`: the kernel oopses.
+- **Orange Pi Zero 2W** (H618, UWE5622): tested with ramroot 0.1.1 over FEL; boots with four CPUs, Wi-Fi scans, Bluetooth comes up with `hciattach_opi -s 1500000 /dev/ttyBT0 sprd` and `hciconfig hci0 up`. Never `rmmod` and reload `sprdbt_tty`: the kernel oopses.
 - **Radxa ZERO 3W** (RK3566, AIC8800D80): files build; not booted yet. Radxa's image rather than Armbian's, because it supports the D80 radio. `/init` resets the Bluetooth controller with `bt_test` and attaches it on `ttyS1` with `hciattach`, as Radxa's `rsetup` units do; the image leaves those units for `rsetup` to enable, so the UART comes from its device tree: UART1, alias `serial1`. Not yet checked on the board. The console is Rockchip's FIQ debugger at 1.5 Mbaud, which a CP2102 adapter cannot follow.
 - **Raspberry Pi Zero 2 W** (BCM2710, CYW43436): files build; not booted yet. The output folder is a complete `rpiboot` boot folder.
 
