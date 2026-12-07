@@ -1,0 +1,58 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "cargo",
+      "args": ["build", "--release"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "cargo",
+      "args": ["test"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "lint: clippy",
+      "type": "process",
+      "command": "cargo",
+      "args": ["clippy", "--all-targets", "--", "-D", "warnings"],
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "ramroot: build board files",
+      "detail": "Builds a board's files from its image into artifacts/out/<board>",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--release",
+        "--",
+        "build",
+        "--board",
+        "${input:board}",
+        "${input:image}",
+        "${workspaceFolder}/artifacts/out/${input:board}"
+      ],
+      "problemMatcher": ["$rustc"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "board",
+      "type": "pickString",
+      "description": "Board profile",
+      "options": ["orangepi-zero2w", "radxa-zero3", "rpi-zero2w"]
+    },
+    {
+      "id": "image",
+      "type": "promptString",
+      "description": "The board's image (.img.xz or .img)"
+    }
+  ]
+}

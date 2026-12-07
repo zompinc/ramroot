@@ -1,0 +1,39 @@
+# Radxa ZERO 3W: Rockchip RK3566, AIC8800D80 Wi-Fi over SDIO and Bluetooth
+# over UART1. Worked out from Radxa's rsdk b1 image
+# (radxa-zero3_bookworm_kde_b1, kernel 6.1.84-10-rk2410-nocsf), which knows
+# the D80; Armbian's may not.
+name = "radxa-zero3"
+description = "Radxa ZERO 3W (Rockchip RK3566, AIC8800), Radxa rsdk"
+kernel = "/boot/vmlinuz-{version}"
+# extlinux.conf names the folder (fdtdir); U-Boot picks the file in it.
+dtb = "/usr/lib/linux-image-{version}/rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb"
+# Rockchip's FIQ debugger, on UART2 (header pins 8 and 10), as the image's
+# extlinux.conf has it. 1.5 Mbaud: a CP2102 cannot follow.
+console = "ttyFIQ0"
+baud = 1500000
+
+# Radxa's AIC8800 Bluetooth reset tool, which rsetup runs before hciattach.
+binaries = ["bt_test", "stdbuf"]
+
+modules = [
+  # Built by DKMS, under updates/dkms.
+  "aic8800_bsp_sdio",
+  "aic8800_fdrv_sdio",
+  "aic8800_btlpm_sdio",
+  "hci_uart",
+  "bluetooth",
+  "rfcomm",
+  "bnep",
+]
+
+files = ["/usr/lib/firmware/aic8800_fw/SDIO/aic8800D80"]
+
+init = [
+  "modprobe aic8800_fdrv_sdio",
+  # Bluetooth, as rsetup's units do it: reset the controller with bt_test,
+  # then attach it with hciattach. The UART is from the board running the
+  # image (hci0 on UART1), not from the image, which leaves the units for
+  # rsetup to enable: unverified here.
+  "timeout 2 bt_test -s uart 1500000 /dev/ttyS1 >/dev/null 2>&1",
+  "hciattach -s 1500000 /dev/ttyS1 any 1500000 flow nosleep || echo 'ramroot: hciattach failed'",
+]

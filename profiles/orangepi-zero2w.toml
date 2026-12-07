@@ -1,0 +1,37 @@
+# Orange Pi Zero 2W: Allwinner H618, UWE5622 Wi-Fi and Bluetooth over SDIO
+# and UART. Worked out from Armbian 26.11.0-trunk.120 (trixie, kernel
+# 6.18.60). sunxi-hal loads the files over FEL with sunxi-run.
+name = "orangepi-zero2w"
+description = "Orange Pi Zero 2W (Allwinner H618, UWE5622), Armbian"
+kernel = "/boot/vmlinuz-{version}"
+dtb = "/boot/dtb-{version}/allwinner/sun50i-h618-orangepi-zero2w.dtb"
+console = "ttyS0"
+baud = 115200
+
+# Armbian's Bluetooth attach tool for the UWE5622:
+# `hciattach_opi -s 1500000 /dev/ttyBT0 sprd`.
+binaries = ["hciattach_opi"]
+
+modules = [
+  "sunxi_addr",
+  "uwe5622_bsp_sdio",
+  "sprdwl_ng",
+  "sprdbt_tty",
+  # Bluetooth needs it, and the kernel does not load it by itself here.
+  "hci_uart",
+  "cfg80211",
+  "rfkill",
+  "bluetooth",
+  "rfcomm",
+  "bnep",
+]
+
+files = [
+  "/usr/lib/firmware/uwe5622",
+  # The Wi-Fi driver reads its settings from the top level, not from
+  # uwe5622/, and stops the chip without them.
+  "/usr/lib/firmware/wifi_2355b001_1ant.ini",
+]
+
+# Never rmmod and reload sprdbt_tty: the kernel oopses.
+init = ["modprobe sunxi_addr", "modprobe sprdwl_ng", "modprobe sprdbt_tty"]

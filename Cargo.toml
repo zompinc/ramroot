@@ -1,0 +1,42 @@
+[package]
+name = "ramroot"
+# The version comes from git (version.json, read in build.rs); nothing reads
+# this one.
+version = "0.0.0"
+edition = "2024"
+# nerdbank-gitversioning, in build.rs, needs 1.95.
+rust-version = "1.95"
+description = "Turns a board's Linux disk image into a kernel, device tree and initramfs that boot Linux from RAM"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/zompinc/ramroot"
+publish = false
+
+[dependencies]
+# Error values with context naming the file or image at fault, for a binary.
+anyhow = "1.0"
+# The command line.
+clap = { version = "4.6", features = ["derive"] }
+# Reads the image's ext4 root filesystem in place, in pure Rust: no mount,
+# no Linux host.
+ext4-view = "1.0"
+# Gzips the kernel and the initramfs, which the boot loader and the kernel
+# unpack.
+flate2 = "1.1"
+# Decompresses the .img.xz images boards publish, in pure Rust.
+lzma-rust2 = "0.26"
+# Board profiles are TOML, read into these types.
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.2"
+
+[build-dependencies]
+# Version from git, as Nerdbank.GitVersioning does for .NET. In beta, so
+# pinned exactly.
+nerdbank-gitversioning = "=3.11.206-beta.g71caefc180"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

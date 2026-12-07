@@ -1,0 +1,4 @@
+# The same compiler as the HAL repos that use this tool.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]

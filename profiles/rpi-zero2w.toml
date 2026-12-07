@@ -1,0 +1,70 @@
+# Raspberry Pi Zero 2 W: BCM2710A1, CYW43436 (or CYW43436s on some boards)
+# Wi-Fi over SDIO and Bluetooth over the PL011 UART. Worked out from
+# Raspberry Pi OS Lite (trixie, arm64, 2026-12-05, kernel 6.18.65).
+#
+# The output folder is a complete boot folder for the Pi's own USB boot:
+# `rpiboot -d <out>` sends bootcode.bin, then the GPU firmware reads
+# config.txt and loads the rest.
+name = "rpi-zero2w"
+description = "Raspberry Pi Zero 2 W (BCM2710, CYW43436), Raspberry Pi OS"
+# The image has two kernels: -rpi-v8 for the Pi 3, Zero 2 W and Pi 4, and
+# -rpi-2712 for the Pi 5.
+kernel-suffix = "-rpi-v8"
+# The same kernel as the boot partition's kernel8.img, matched by version.
+kernel = "/boot/vmlinuz-{version}"
+dtb = "/usr/lib/linux-image-{version}/broadcom/bcm2710-rpi-zero-2-w.dtb"
+# With Bluetooth on the PL011, the header's console (GPIO 14 and 15) is the
+# mini UART, ttyS0. The image's own command line says serial0, its alias.
+console = "ttyS0"
+baud = 115200
+
+modules = [
+  "brcmfmac",
+  # brcmfmac asks for its vendor part by name at run time; list them so the
+  # files are there.
+  "brcmfmac_cyw",
+  "brcmfmac_bca",
+  "brcmfmac_wcc",
+  "hci_uart",
+  "btbcm",
+  "bluetooth",
+  "rfcomm",
+  "bnep",
+]
+
+files = [
+  # The firmware brcmfmac and btbcm ask for: model-specific names first,
+  # then the chip's own. Links point into cypress/ and synaptics/.
+  "/usr/lib/firmware/brcm/*zero-2-w*",
+  "/usr/lib/firmware/brcm/brcmfmac43430-sdio.*",
+  "/usr/lib/firmware/brcm/brcmfmac43436*-sdio.*",
+  "/usr/lib/firmware/brcm/BCM4343*.hcd",
+]
+
+# hci_uart attaches the controller through the device tree's serdev node;
+# no hciattach.
+init = ["modprobe brcmfmac", "modprobe hci_uart"]
+
+[[copy]]
+from = "/usr/lib/raspi-firmware/bootcode.bin"
+to = "bootcode.bin"
+
+[[copy]]
+from = "/usr/lib/raspi-firmware/start.elf"
+to = "start.elf"
+
+[[copy]]
+from = "/usr/lib/raspi-firmware/fixup.dat"
+to = "fixup.dat"
+
+[[write]]
+to = "config.txt"
+text = """
+# Written by ramroot: boots Linux from RAM with rpiboot -d <this folder>.
+arm_64bit=1
+kernel=Image.gz
+device_tree=board.dtb
+initramfs initramfs.cpio.gz followkernel
+# The mini UART's clock follows the core's; this fixes it, for 115200.
+enable_uart=1
+"""
