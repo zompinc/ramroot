@@ -33,9 +33,9 @@ init = [
   # Bluetooth, as rsetup's units do it: reset the controller with bt_test,
   # then attach it with hciattach. The controller is on UART1
   # (serial@fe650000), which the device tree's aliases call serial1, so
-  # ttyS1. The image leaves the units for rsetup to enable, so it names no
-  # tty itself. Not yet checked on the board:
-  # `ls -l /sys/class/tty/ttyS1/device` should point at fe650000.serial.
+  # ttyS1. Checked on the board under the rsdk image: ttyS1 is
+  # fe650000.serial, rsetup enables rsetup-hciattach@ttyS1 on first boot,
+  # and these two lines bring hci0 up.
   "timeout 2 bt_test -s uart 1500000 /dev/ttyS1 >/dev/null 2>&1",
   "hciattach -s 1500000 /dev/ttyS1 any 1500000 flow nosleep || echo 'ramroot: hciattach failed'",
 ]
